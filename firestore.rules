@@ -1,0 +1,490 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isOwnerOfProductAfter(productId) {
+      return isValidId(productId)
+        && existsAfter(/databases/$(database)/documents/products/$(productId))
+        && getAfter(/databases/$(database)/documents/products/$(productId)).data.userId == request.auth.uid;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'businessName', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && (!('businessName' in data) || (data.businessName is string && data.businessName.size() <= 140))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'normalizedName', 'category', 'company', 'unit', 'minStock', 'currentStock', 'createdDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'barcode', 'name', 'normalizedName', 'category', 'company', 'unit', 'minStock', 'currentStock', 'createdDate', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && (!('barcode' in data) || (data.barcode is string && data.barcode.size() <= 64))
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.normalizedName is string && data.normalizedName.size() >= 1 && data.normalizedName.size() <= 160
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && data.company is string && data.company.size() >= 1 && data.company.size() <= 100
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 32
+        && data.minStock is number && data.minStock >= 0 && data.minStock <= 100000000
+        && data.currentStock is number && data.currentStock >= 0 && data.currentStock <= 100000000
+        && isValidDateStr(data.createdDate)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'normalizedName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'name', 'normalizedName', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.normalizedName is string && data.normalizedName.size() >= 1 && data.normalizedName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompany(data) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'normalizedName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'name', 'normalizedName', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.normalizedName is string && data.normalizedName.size() >= 1 && data.normalizedName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUnit(data) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'isDefault', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'name', 'isDefault', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 32
+        && data.isDefault is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDailyStock(data) {
+      return data.keys().hasAll(['id', 'userId', 'productId', 'date', 'unit', 'openingStock', 'stockIn', 'stockOut', 'adjustmentNet', 'closingStock', 'isClosed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'productId', 'date', 'unit', 'openingStock', 'stockIn', 'stockOut', 'adjustmentNet', 'closingStock', 'isClosed', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.productId)
+        && isValidDateStr(data.date)
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 32
+        && data.openingStock is number && data.openingStock >= 0 && data.openingStock <= 100000000
+        && data.stockIn is number && data.stockIn >= 0 && data.stockIn <= 100000000
+        && data.stockOut is number && data.stockOut >= 0 && data.stockOut <= 100000000
+        && data.adjustmentNet is number && data.adjustmentNet >= -100000000 && data.adjustmentNet <= 100000000
+        && data.closingStock is number && data.closingStock >= 0 && data.closingStock <= 100000000
+        && data.isClosed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStockTransaction(data) {
+      return data.keys().hasAll(['id', 'userId', 'batchId', 'productId', 'type', 'quantity', 'unit', 'previousBalance', 'newBalance', 'date', 'time', 'isReversed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'batchId', 'productId', 'type', 'quantity', 'unit', 'previousBalance', 'newBalance', 'date', 'time', 'note', 'reference', 'isReversed', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.batchId)
+        && isValidId(data.productId)
+        && data.type in ['IN', 'OUT', 'ADJUSTMENT']
+        && data.quantity is number && data.quantity > 0 && data.quantity <= 100000000
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 32
+        && data.previousBalance is number && data.previousBalance >= 0 && data.previousBalance <= 100000000
+        && data.newBalance is number && data.newBalance >= 0 && data.newBalance <= 100000000
+        && isValidDateStr(data.date)
+        && data.time is string && data.time.size() >= 4 && data.time.size() <= 12
+        && (!('note' in data) || (data.note is string && data.note.size() <= 300))
+        && (!('reference' in data) || (data.reference is string && data.reference.size() <= 120))
+        && data.isReversed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPhysicalCount(data) {
+      return data.keys().hasAll(['id', 'userId', 'productId', 'date', 'unit', 'systemQuantity', 'physicalQuantity', 'difference', 'status', 'applied', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'productId', 'date', 'unit', 'systemQuantity', 'physicalQuantity', 'difference', 'status', 'reason', 'applied', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.productId)
+        && isValidDateStr(data.date)
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 32
+        && data.systemQuantity is number && data.systemQuantity >= 0 && data.systemQuantity <= 100000000
+        && data.physicalQuantity is number && data.physicalQuantity >= 0 && data.physicalQuantity <= 100000000
+        && data.difference is number && data.difference >= -100000000 && data.difference <= 100000000
+        && data.status in ['Matched', 'Shortage', 'Excess']
+        && (!('reason' in data) || (data.reason is string && data.reason.size() <= 300))
+        && data.applied is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStockAdjustment(data) {
+      return data.keys().hasAll(['id', 'userId', 'productId', 'date', 'unit', 'previousQuantity', 'newQuantity', 'delta', 'reason', 'source', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'productId', 'date', 'unit', 'previousQuantity', 'newQuantity', 'delta', 'reason', 'source', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.productId)
+        && isValidDateStr(data.date)
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 32
+        && data.previousQuantity is number && data.previousQuantity >= 0 && data.previousQuantity <= 100000000
+        && data.newQuantity is number && data.newQuantity >= 0 && data.newQuantity <= 100000000
+        && data.delta is number && data.delta >= -100000000 && data.delta <= 100000000
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 300
+        && data.source in ['PHYSICAL_COUNT', 'HISTORICAL_CORRECTION', 'MANUAL_ADJUSTMENT']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidClosingReport(data) {
+      return data.keys().hasAll(['id', 'userId', 'date', 'totalProducts', 'totalTransactions', 'physicalCheckedCount', 'differenceCount', 'status', 'closedAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'date', 'totalProducts', 'totalTransactions', 'physicalCheckedCount', 'differenceCount', 'status', 'note', 'closedAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidDateStr(data.date)
+        && data.totalProducts is number && data.totalProducts >= 0 && data.totalProducts <= 1000000
+        && data.totalTransactions is number && data.totalTransactions >= 0 && data.totalTransactions <= 1000000
+        && data.physicalCheckedCount is number && data.physicalCheckedCount >= 0 && data.physicalCheckedCount <= 1000000
+        && data.differenceCount is number && data.differenceCount >= 0 && data.differenceCount <= 1000000
+        && data.status in ['CLOSED', 'REOPENED_CORRECTED']
+        && (!('note' in data) || (data.note is string && data.note.size() <= 300))
+        && data.closedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['id', 'userId', 'entityType', 'entityId', 'action', 'summary', 'date', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'entityType', 'entityId', 'action', 'summary', 'date', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.entityType is string && data.entityType.size() >= 1 && data.entityType.size() <= 64
+        && data.entityId is string && data.entityId.size() >= 1 && data.entityId.size() <= 128
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 64
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 400
+        && isValidDateStr(data.date)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserSettings(data) {
+      return data.keys().hasAll(['userId', 'businessName', 'dateFormat', 'defaultMinStock', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'businessName', 'dateFormat', 'defaultMinStock', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 140
+        && data.dateFormat in ['YYYY-MM-DD', 'DD/MM/YYYY', 'MM/DD/YYYY', 'DD MMM YYYY']
+        && data.defaultMinStock is number && data.defaultMinStock >= 0 && data.defaultMinStock <= 1000000
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'businessName', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /settings/{settingsId} {
+      allow get: if isSignedIn() && isValidId(settingsId) && request.auth.uid == settingsId;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(settingsId)
+        && settingsId == request.auth.uid
+        && isValidUserSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(settingsId)
+        && settingsId == request.auth.uid
+        && existing().userId == request.auth.uid
+        && isValidUserSettings(incoming())
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['businessName', 'dateFormat', 'defaultMinStock', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /products/{productId} {
+      allow get: if isSignedIn() && isValidId(productId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().id == productId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(productId)
+        && existing().userId == request.auth.uid
+        && isValidProduct(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdDate == existing().createdDate
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['barcode', 'name', 'normalizedName', 'category', 'company', 'unit', 'minStock', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['currentStock', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(productId) && existing().userId == request.auth.uid;
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isSignedIn() && isValidId(categoryId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().id == categoryId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(categoryId)
+        && existing().userId == request.auth.uid
+        && isValidCategory(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'normalizedName', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(categoryId) && existing().userId == request.auth.uid;
+    }
+
+    match /companies/{companyId} {
+      allow get: if isSignedIn() && isValidId(companyId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(companyId)
+        && isValidCompany(incoming())
+        && incoming().id == companyId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(companyId)
+        && existing().userId == request.auth.uid
+        && isValidCompany(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'normalizedName', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(companyId) && existing().userId == request.auth.uid;
+    }
+
+    match /units/{unitId} {
+      allow get: if isSignedIn() && isValidId(unitId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(unitId)
+        && isValidUnit(incoming())
+        && incoming().id == unitId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(unitId)
+        && existing().userId == request.auth.uid
+        && isValidUnit(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().isDefault == existing().isDefault
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(unitId) && existing().userId == request.auth.uid && !existing().isDefault;
+    }
+
+    match /dailyStock/{dailyStockId} {
+      allow get: if isSignedIn() && isValidId(dailyStockId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(dailyStockId)
+        && isValidDailyStock(incoming())
+        && incoming().id == dailyStockId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isOwnerOfProductAfter(incoming().productId);
+      allow update: if isVerifiedUser()
+        && isValidId(dailyStockId)
+        && existing().userId == request.auth.uid
+        && isValidDailyStock(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().productId == existing().productId
+        && incoming().date == existing().date
+        && incoming().unit == existing().unit
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (!existing().isClosed && incoming().diff(existing()).affectedKeys().hasOnly(['openingStock', 'stockIn', 'stockOut', 'adjustmentNet', 'closingStock', 'updatedAt']))
+          || incoming().diff(existing()).affectedKeys().hasOnly(['isClosed', 'closingStock', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['openingStock', 'stockIn', 'stockOut', 'adjustmentNet', 'closingStock', 'isClosed', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    match /stockTransactions/{transactionId} {
+      allow get: if isSignedIn() && isValidId(transactionId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(transactionId)
+        && isValidStockTransaction(incoming())
+        && incoming().id == transactionId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isOwnerOfProductAfter(incoming().productId);
+      allow update: if isVerifiedUser()
+        && isValidId(transactionId)
+        && existing().userId == request.auth.uid
+        && isValidStockTransaction(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().batchId == existing().batchId
+        && incoming().productId == existing().productId
+        && incoming().type == existing().type
+        && incoming().quantity == existing().quantity
+        && incoming().unit == existing().unit
+        && incoming().date == existing().date
+        && incoming().time == existing().time
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && !existing().isReversed
+        && incoming().isReversed == true
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isReversed', 'note', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /physicalCounts/{countId} {
+      allow get: if isSignedIn() && isValidId(countId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(countId)
+        && isValidPhysicalCount(incoming())
+        && incoming().id == countId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isOwnerOfProductAfter(incoming().productId);
+      allow update: if isVerifiedUser()
+        && isValidId(countId)
+        && existing().userId == request.auth.uid
+        && isValidPhysicalCount(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().productId == existing().productId
+        && incoming().date == existing().date
+        && incoming().unit == existing().unit
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && !existing().applied
+        && incoming().applied == true
+        && incoming().diff(existing()).affectedKeys().hasOnly(['applied', 'reason', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /stockAdjustments/{adjustmentId} {
+      allow get: if isSignedIn() && isValidId(adjustmentId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(adjustmentId)
+        && isValidStockAdjustment(incoming())
+        && incoming().id == adjustmentId
+        && incoming().createdAt == request.time
+        && isOwnerOfProductAfter(incoming().productId);
+      allow update, delete: if false;
+    }
+
+    match /closingReports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(reportId)
+        && isValidClosingReport(incoming())
+        && incoming().id == reportId
+        && incoming().closedAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(reportId)
+        && existing().userId == request.auth.uid
+        && isValidClosingReport(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().date == existing().date
+        && incoming().closedAt == existing().closedAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['totalProducts', 'totalTransactions', 'physicalCheckedCount', 'differenceCount', 'status', 'note', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /auditLogs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidAuditLog(incoming())
+        && incoming().id == logId
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

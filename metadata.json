@@ -1,0 +1,6 @@
+{
+  "name": "Stock Master Pro",
+  "description": "Production inventory and daily stock management PWA with real-time cloud sync, barcode scanning, Excel import/export, and automated daily opening/closing ledgers.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
