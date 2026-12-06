@@ -6,15 +6,65 @@
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
   }
 
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+    font-size: 16px;
+    overflow-x: clip;
+  }
+
+  @media (max-width: 767px) {
+    html:not([data-layout="desktop"]) {
+      font-size: 13.5px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    html:not([data-layout="desktop"]) {
+      font-size: 13px;
+    }
+  }
+
+  html[data-layout="mobile"] {
+    font-size: 13.5px;
+  }
+
   body {
     font-family: var(--font-sans);
     background-color: #f8fafc;
     color: #0f172a;
+    overscroll-behavior-y: contain;
+    overflow-x: clip;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    transition-property: color, background-color, border-color, opacity, box-shadow, transform;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html[data-smooth="true"] button:not(:disabled):active {
+    transform: scale(0.98);
+  }
+
+  html[data-smooth="false"] *,
+  html[data-smooth="false"] *::before,
+  html[data-smooth="false"] *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
   }
 
   .font-mono-num {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+  }
+
+  html.keyboard-open .mobile-sticky-cta {
+    display: none !important;
   }
 }
 

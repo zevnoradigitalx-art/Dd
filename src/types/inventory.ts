@@ -193,7 +193,7 @@ export type AppRoute =
   | 'stock-overview'
   | 'stock-in'
   | 'stock-out'
-  | 'physical-count'
+  | 'opening-stock'
   | 'daily-closing'
   | 'stock-history'
   | 'reports'

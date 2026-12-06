@@ -1,9 +1,23 @@
-import React, { useState } from 'react';
-import { CheckCircle2, Download, LogOut, Plus, Trash2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  CheckCircle2,
+  Download,
+  HardDrive,
+  Laptop,
+  LogOut,
+  Plus,
+  RefreshCw,
+  Smartphone,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
+import { prefetchAllAppModules } from '../App';
+import { AndroidAPKDownloadButton } from '../components/AndroidAPKDownloadButton';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { useAuth } from '../contexts/AuthContext';
+import { type DeviceLayoutMode, useDevicePreferences } from '../contexts/DevicePreferencesContext';
 import { useInventory } from '../contexts/InventoryContext';
-import { useOnlineStatus } from '../hooks/usePWAInstall';
+import { useOnlineStatus, usePWAInstall } from '../hooks/usePWAInstall';
 import type { DateFormatOption } from '../types/inventory';
 import { getTodayDateStr } from '../utils/dates';
 import { exportStockReportExcel } from '../utils/excel';
@@ -29,6 +43,15 @@ export const SettingsPage: React.FC = () => {
     updateSettings,
   } = useInventory();
   const isOnline = useOnlineStatus();
+  const { isInstalled, isNativeApp, platform } = usePWAInstall();
+  const {
+    layoutMode,
+    setLayoutMode,
+    smoothAnimations,
+    setSmoothAnimations,
+    offlineCacheMb,
+    detectedDevice,
+  } = useDevicePreferences();
 
   const [businessName, setBusinessName] = useState(
     settings?.businessName || profile?.businessName || 'My Inventory Warehouse'
@@ -40,9 +63,39 @@ export const SettingsPage: React.FC = () => {
   const [savingSettings, setSavingSettings] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
+  const [storageInfo, setStorageInfo] = useState<{ usedMb: string; quotaMb: string } | null>(null);
+  const [preCaching, setPreCaching] = useState(false);
+  const [preCacheDone, setPreCacheDone] = useState(false);
+
   const [newCategory, setNewCategory] = useState('');
   const [newCompany, setNewCompany] = useState('');
   const [newUnit, setNewUnit] = useState('');
+
+  useEffect(() => {
+    if (typeof navigator !== 'undefined' && navigator.storage?.estimate) {
+      navigator.storage
+        .estimate()
+        .then((est) => {
+          const usedMb = ((est.usage || 0) / (1024 * 1024)).toFixed(2);
+          const quotaMb = est.quota ? Math.round(est.quota / (1024 * 1024)).toLocaleString() : '—';
+          setStorageInfo({ usedMb, quotaMb });
+        })
+        .catch(() => {
+          // Storage estimate unsupported
+        });
+    }
+  }, [preCacheDone]);
+
+  const handlePreCacheOffline = async () => {
+    setPreCaching(true);
+    setPreCacheDone(false);
+    try {
+      await prefetchAllAppModules();
+      setPreCacheDone(true);
+    } finally {
+      setPreCaching(false);
+    }
+  };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,10 +128,16 @@ export const SettingsPage: React.FC = () => {
     });
   };
 
+  const layoutOptions: Array<{ id: DeviceLayoutMode; label: string; desc: string }> = [
+    { id: 'auto', label: 'Auto Detect', desc: 'Adapts automatically to screen size' },
+    { id: 'mobile', label: 'Mobile Touch', desc: 'Touch drawer & mobile-friendly layout' },
+    { id: 'desktop', label: 'Desktop Wide', desc: 'Persistent sidebar & wide tables' },
+  ];
+
   return (
     <div className="space-y-6 max-w-4xl">
       {/* User Profile & Sync */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             {user?.photoURL ? (
@@ -138,8 +197,128 @@ export const SettingsPage: React.FC = () => {
         </div>
       </section>
 
+      {/* Mobile & Desktop Support, Smoothness & 50 MB Offline Storage */}
+      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="text-sm font-semibold text-slate-900">
+              Mobile &amp; Desktop Support · Smoothness &amp; Offline Cache
+            </h3>
+            <p className="text-xs text-slate-600">
+              Detected device: <strong className="text-slate-900 capitalize">{detectedDevice}</strong> ({platform === 'ios' ? 'iPhone / iPad' : platform === 'android' ? 'Android' : 'Computer'}) · Allocated Offline Cache:{' '}
+              <strong className="font-mono-num text-slate-900">{offlineCacheMb} MB</strong>
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {isInstalled ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                  <CheckCircle2 className="w-4 h-4" />
+                  {isNativeApp ? 'Android Native App' : 'Installed Standalone App'}
+                </span>
+                {!isNativeApp && (
+                  <a
+                    href={typeof window !== 'undefined' ? window.location.origin : '/'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-medium text-blue-600 hover:text-blue-700 underline"
+                  >
+                    Visit Website
+                  </a>
+                )}
+              </div>
+            ) : (
+              <PWAInstallButton variant="card" />
+            )}
+            <AndroidAPKDownloadButton variant="card" />
+          </div>
+        </div>
+
+        {/* Layout Mode Selector */}
+        <div className="space-y-2">
+          <label className="block text-xs font-medium text-slate-700">
+            Interface Layout Mode (Mobile / Desktop)
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {layoutOptions.map((opt) => {
+              const active = layoutMode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setLayoutMode(opt.id)}
+                  className={`p-3 rounded-xl border text-left transition-all ${
+                    active
+                      ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-600'
+                      : 'border-slate-200 bg-white hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
+                    {opt.id === 'mobile' ? (
+                      <Smartphone className="w-3.5 h-3.5 text-blue-600" />
+                    ) : opt.id === 'desktop' ? (
+                      <Laptop className="w-3.5 h-3.5 text-blue-600" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+                    )}
+                    <span>{opt.label}</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1">{opt.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Smooth Animations & 50 MB Offline Pre-Cache */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-semibold text-slate-900">Smooth Page Transitions</div>
+              <div className="text-[11px] text-slate-500 mt-0.5">
+                Silky fade &amp; slide animations on clicks
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSmoothAnimations(!smoothAnimations)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                smoothAnimations
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-slate-200 text-slate-700'
+              }`}
+            >
+              {smoothAnimations ? 'Smooth On' : 'Instant'}
+            </button>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
+                <HardDrive className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                <span>50 MB Offline Storage</span>
+              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5 truncate font-mono-num">
+                {storageInfo
+                  ? `Used ${storageInfo.usedMb} MB · Ready`
+                  : '50 MB IndexedDB Cache Active'}
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={preCaching}
+              onClick={handlePreCacheOffline}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap shrink-0"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${preCaching ? 'animate-spin' : ''}`} />
+              <span>{preCaching ? 'Caching...' : preCacheDone ? 'Cached' : 'Pre-Cache App'}</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
       {/* General Preferences */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4">
         <h3 className="text-sm font-semibold text-slate-900">Workspace Preferences</h3>
         {savedNotice && (
           <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800 flex items-center gap-2">

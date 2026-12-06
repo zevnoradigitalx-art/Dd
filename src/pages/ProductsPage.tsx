@@ -240,11 +240,18 @@ export const ProductsPage: React.FC = () => {
 
   const updateImportRowField = (
     rowIndex: number,
-    field: 'name' | 'category' | 'unit' | 'company' | 'barcode',
+    field: 'name' | 'category' | 'unit' | 'company' | 'barcode' | 'openingStock',
     val: string
   ) => {
     setImportRows((prev) => {
-      const next = prev.map((r) => (r.rowIndex === rowIndex ? { ...r, [field]: val } : r));
+      const next = prev.map((r) =>
+        r.rowIndex === rowIndex
+          ? {
+              ...r,
+              [field]: field === 'openingStock' ? Math.max(0, Number(val) || 0) : val,
+            }
+          : r
+      );
       return next.map((r) => {
         if (r.status === 'SKIPPED') return r;
         const v = validateImportRow(r, products, next);
@@ -493,11 +500,11 @@ export const ProductsPage: React.FC = () => {
             {/* Mobile Cards */}
             <div className="md:hidden divide-y divide-slate-100">
               {pagedProducts.map((p) => (
-                <div key={p.id} className="p-4 space-y-2">
+                <div key={p.id} className="p-3.5 space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-slate-900 truncate">{p.name}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-500 truncate">
                         {p.company} · {p.category}
                       </p>
                     </div>
@@ -505,11 +512,11 @@ export const ProductsPage: React.FC = () => {
                       {p.currentStock} {p.unit}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between pt-1">
-                    <span className="font-mono-num text-xs text-slate-500">
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <span className="font-mono-num text-xs text-slate-500 truncate">
                       {p.barcode ? `Barcode: ${p.barcode}` : `Min: ${p.minStock} ${p.unit}`}
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
                         onClick={() => openEditForm(p)}
@@ -561,9 +568,9 @@ export const ProductsPage: React.FC = () => {
 
       {/* Add / Edit Product Modal */}
       {formOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 sm:p-4 overflow-y-auto">
           <div className="w-full max-w-lg rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden my-auto">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200 flex items-center justify-between">
               <h3 className="text-base font-semibold text-slate-900">
                 {editingProduct ? 'Edit Product' : 'Add New Product'}
               </h3>
@@ -576,7 +583,7 @@ export const ProductsPage: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSaveProduct} className="p-5 space-y-4">
+            <form onSubmit={handleSaveProduct} className="p-4 sm:p-5 space-y-4">
               {formError && (
                 <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
                   {formError}
@@ -857,6 +864,7 @@ export const ProductsPage: React.FC = () => {
                           <th className="py-2.5 px-3">Category</th>
                           <th className="py-2.5 px-3">Company</th>
                           <th className="py-2.5 px-3">Unit</th>
+                          <th className="py-2.5 px-3">Opening</th>
                           <th className="py-2.5 px-3">Barcode</th>
                           <th className="py-2.5 px-3">Validation / Conflict</th>
                           <th className="py-2.5 px-3 text-right">Action</th>
@@ -911,6 +919,17 @@ export const ProductsPage: React.FC = () => {
                                 disabled={r.status === 'SKIPPED'}
                                 onChange={(e) => updateImportRowField(r.rowIndex, 'unit', e.target.value.toUpperCase())}
                                 className="w-16 px-2 py-1 rounded border border-slate-300 bg-white font-mono-num"
+                              />
+                            </td>
+                            <td className="py-2 px-3">
+                              <input
+                                type="number"
+                                min={0}
+                                step="any"
+                                value={r.openingStock}
+                                disabled={r.status === 'SKIPPED'}
+                                onChange={(e) => updateImportRowField(r.rowIndex, 'openingStock', e.target.value)}
+                                className="w-20 px-2 py-1 rounded border border-slate-300 bg-white font-mono-num text-right"
                               />
                             </td>
                             <td className="py-2 px-3">

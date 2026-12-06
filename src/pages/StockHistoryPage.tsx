@@ -232,129 +232,212 @@ export const StockHistoryPage: React.FC = () => {
       {/* Table */}
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
         {tab === 'movements' ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 font-semibold text-slate-600">
-                  <th className="py-3 px-3">Date &amp; Time</th>
-                  <th className="py-3 px-3">Product</th>
-                  <th className="py-3 px-3">Type</th>
-                  <th className="py-3 px-3 text-right">Qty</th>
-                  <th className="py-3 px-3">Unit</th>
-                  <th className="py-3 px-3 text-right">Prev Bal</th>
-                  <th className="py-3 px-3 text-right">New Bal</th>
-                  <th className="py-3 px-3">User / Ref</th>
-                  <th className="no-print py-3 px-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {pagedTx.length === 0 ? (
-                  <tr>
-                    <td colSpan={9} className="py-8 text-center text-slate-500">
-                      No stock movements found for this range.
-                    </td>
+          <>
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 font-semibold text-slate-600">
+                    <th className="py-3 px-3">Date &amp; Time</th>
+                    <th className="py-3 px-3">Product</th>
+                    <th className="py-3 px-3">Type</th>
+                    <th className="py-3 px-3 text-right">Qty</th>
+                    <th className="py-3 px-3">Unit</th>
+                    <th className="py-3 px-3 text-right">Prev Bal</th>
+                    <th className="py-3 px-3 text-right">New Bal</th>
+                    <th className="py-3 px-3">User / Ref</th>
+                    <th className="no-print py-3 px-3 text-right">Action</th>
                   </tr>
-                ) : (
-                  pagedTx.map((tx) => {
-                    const prod = productsMap.get(tx.productId);
-                    return (
-                      <tr
-                        key={tx.id}
-                        className={tx.isReversed ? 'opacity-55 bg-slate-50 line-through' : 'hover:bg-slate-50/70'}
-                      >
-                        <td className="py-2.5 px-3 font-mono-num whitespace-nowrap">
-                          {formatDisplayDate(tx.date, dateFormat)} · {tx.time}
-                        </td>
-                        <td className="py-2.5 px-3 font-medium text-slate-900">
-                          {prod?.name || tx.productId}
-                        </td>
-                        <td className="py-2.5 px-3 font-semibold">
-                          <span
-                            className={
-                              tx.type === 'IN'
-                                ? 'text-emerald-700'
-                                : tx.type === 'OUT'
-                                ? 'text-red-700'
-                                : 'text-amber-700'
-                            }
-                          >
-                            {tx.type}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-3 text-right font-mono-num font-semibold">
-                          {tx.quantity}
-                        </td>
-                        <td className="py-2.5 px-3 font-mono-num">{tx.unit}</td>
-                        <td className="py-2.5 px-3 text-right font-mono-num text-slate-500">
-                          {tx.previousBalance}
-                        </td>
-                        <td className="py-2.5 px-3 text-right font-mono-num font-semibold text-slate-900">
-                          {tx.newBalance}
-                        </td>
-                        <td className="py-2.5 px-3 text-slate-600 max-w-xs truncate">
-                          {user?.displayName || 'Owner'} · {tx.reference || tx.id.slice(0, 8)}
-                          {tx.note ? ` · ${tx.note}` : ''}
-                        </td>
-                        <td className="no-print py-2.5 px-3 text-right">
-                          {!tx.isReversed && (tx.type === 'IN' || tx.type === 'OUT') ? (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setReverseTarget(tx);
-                                setReverseReason('');
-                                setErrorMsg(null);
-                              }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 text-slate-700 hover:bg-slate-100"
-                            >
-                              <RotateCcw className="w-3 h-3" />
-                              Reverse
-                            </button>
-                          ) : tx.isReversed ? (
-                            <span className="text-[11px] text-slate-400">Reversed</span>
-                          ) : (
-                            '—'
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 font-semibold text-slate-600">
-                  <th className="py-3 px-4">Date</th>
-                  <th className="py-3 px-4">Entity</th>
-                  <th className="py-3 px-4">Action</th>
-                  <th className="py-3 px-4">Summary</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {pagedLogs.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="py-8 text-center text-slate-500">
-                      No audit logs found.
-                    </td>
-                  </tr>
-                ) : (
-                  pagedLogs.map((l) => (
-                    <tr key={l.id}>
-                      <td className="py-2.5 px-4 font-mono-num whitespace-nowrap">
-                        {formatDisplayDate(l.date, dateFormat)}
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {pagedTx.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} className="py-8 text-center text-slate-500">
+                        No stock movements found for this range.
                       </td>
-                      <td className="py-2.5 px-4 font-medium text-slate-700">{l.entityType}</td>
-                      <td className="py-2.5 px-4 font-mono-num text-slate-900">{l.action}</td>
-                      <td className="py-2.5 px-4 text-slate-600">{l.summary}</td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    pagedTx.map((tx) => {
+                      const prod = productsMap.get(tx.productId);
+                      return (
+                        <tr
+                          key={tx.id}
+                          className={tx.isReversed ? 'opacity-55 bg-slate-50 line-through' : 'hover:bg-slate-50/70'}
+                        >
+                          <td className="py-2.5 px-3 font-mono-num whitespace-nowrap">
+                            {formatDisplayDate(tx.date, dateFormat)} · {tx.time}
+                          </td>
+                          <td className="py-2.5 px-3 font-medium text-slate-900">
+                            {prod?.name || tx.productId}
+                          </td>
+                          <td className="py-2.5 px-3 font-semibold">
+                            <span
+                              className={
+                                tx.type === 'IN'
+                                  ? 'text-emerald-700'
+                                  : tx.type === 'OUT'
+                                  ? 'text-red-700'
+                                  : 'text-amber-700'
+                              }
+                            >
+                              {tx.type}
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono-num font-semibold">
+                            {tx.quantity}
+                          </td>
+                          <td className="py-2.5 px-3 font-mono-num">{tx.unit}</td>
+                          <td className="py-2.5 px-3 text-right font-mono-num text-slate-500">
+                            {tx.previousBalance}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono-num font-semibold text-slate-900">
+                            {tx.newBalance}
+                          </td>
+                          <td className="py-2.5 px-3 text-slate-600 max-w-xs truncate">
+                            {user?.displayName || 'Owner'} · {tx.reference || tx.id.slice(0, 8)}
+                            {tx.note ? ` · ${tx.note}` : ''}
+                          </td>
+                          <td className="no-print py-2.5 px-3 text-right">
+                            {!tx.isReversed && (tx.type === 'IN' || tx.type === 'OUT') ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setReverseTarget(tx);
+                                  setReverseReason('');
+                                  setErrorMsg(null);
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 text-slate-700 hover:bg-slate-100"
+                              >
+                                <RotateCcw className="w-3 h-3" />
+                                Reverse
+                              </button>
+                            ) : tx.isReversed ? (
+                              <span className="text-[11px] text-slate-400">Reversed</span>
+                            ) : (
+                              '—'
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Movements Cards */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {pagedTx.length === 0 ? (
+                <div className="p-6 text-center text-xs text-slate-500">
+                  No stock movements found for this range.
+                </div>
+              ) : (
+                pagedTx.map((tx) => {
+                  const prod = productsMap.get(tx.productId);
+                  return (
+                    <div
+                      key={tx.id}
+                      className={`p-3.5 space-y-1.5 ${tx.isReversed ? 'opacity-55 bg-slate-50 line-through' : ''}`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-slate-900 truncate">
+                            {prod?.name || tx.productId}
+                          </p>
+                          <p className="text-[11px] text-slate-500 font-mono-num">
+                            {formatDisplayDate(tx.date, dateFormat)} · {tx.time}
+                          </p>
+                        </div>
+                        <span
+                          className={`text-xs font-mono-num font-bold whitespace-nowrap ${
+                            tx.type === 'IN'
+                              ? 'text-emerald-700'
+                              : tx.type === 'OUT'
+                              ? 'text-red-700'
+                              : 'text-amber-700'
+                          }`}
+                        >
+                          {tx.type} {tx.quantity} {tx.unit}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-1 text-xs">
+                        <span className="font-mono-num text-slate-600">
+                          Bal: {tx.previousBalance} → <strong className="text-slate-900">{tx.newBalance}</strong>
+                        </span>
+                        {!tx.isReversed && (tx.type === 'IN' || tx.type === 'OUT') && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReverseTarget(tx);
+                              setReverseReason('');
+                              setErrorMsg(null);
+                            }}
+                            className="no-print inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 text-slate-700"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            Reverse
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 font-semibold text-slate-600">
+                    <th className="py-3 px-4">Date</th>
+                    <th className="py-3 px-4">Entity</th>
+                    <th className="py-3 px-4">Action</th>
+                    <th className="py-3 px-4">Summary</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {pagedLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-8 text-center text-slate-500">
+                        No audit logs found.
+                      </td>
+                    </tr>
+                  ) : (
+                    pagedLogs.map((l) => (
+                      <tr key={l.id}>
+                        <td className="py-2.5 px-4 font-mono-num whitespace-nowrap">
+                          {formatDisplayDate(l.date, dateFormat)}
+                        </td>
+                        <td className="py-2.5 px-4 font-medium text-slate-700">{l.entityType}</td>
+                        <td className="py-2.5 px-4 font-mono-num text-slate-900">{l.action}</td>
+                        <td className="py-2.5 px-4 text-slate-600">{l.summary}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Audit Log Cards */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {pagedLogs.length === 0 ? (
+                <div className="p-6 text-center text-xs text-slate-500">No audit logs found.</div>
+              ) : (
+                pagedLogs.map((l) => (
+                  <div key={l.id} className="p-3.5 space-y-1 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono-num font-semibold text-slate-900">{l.action}</span>
+                      <span className="font-mono-num text-[11px] text-slate-500">
+                        {formatDisplayDate(l.date, dateFormat)}
+                      </span>
+                    </div>
+                    <p className="text-slate-600">{l.summary}</p>
+                  </div>
+                ))
+              )}
+            </div>
+          </>
         )}
 
         {totalPages > 1 && (

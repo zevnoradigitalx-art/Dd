@@ -101,6 +101,11 @@ interface InventoryContextValue {
 
   finalizeDailyClosing: (date: string, note?: string) => Promise<void>;
 
+  setOpeningStocksBatch: (
+    date: string,
+    entries: Array<{ productId: string; openingStock: number; reason?: string }>
+  ) => Promise<void>;
+
   applyHistoricalCorrection: (params: {
     date: string;
     productId: string;
@@ -376,7 +381,6 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     const productId = generateRandomId('prod');
     const today = getTodayDateStr();
-    const nowTime = getCurrentTimeStr();
     const batch = writeBatch(db);
 
     const productPayload = {
@@ -404,8 +408,8 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       productId,
       date: today,
       unit: cleanUnit,
-      openingStock: 0,
-      stockIn: initialStock,
+      openingStock: initialStock,
+      stockIn: 0,
       stockOut: 0,
       adjustmentNet: 0,
       closingStock: initialStock,
@@ -413,29 +417,6 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
-
-    if (initialStock > 0) {
-      const txId = generateRandomId('tx');
-      const batchId = generateRandomId('batch');
-      batch.set(doc(db, 'stockTransactions', txId), {
-        id: txId,
-        userId: uid,
-        batchId,
-        productId,
-        type: 'IN',
-        quantity: initialStock,
-        unit: cleanUnit,
-        previousBalance: 0,
-        newBalance: initialStock,
-        date: today,
-        time: nowTime,
-        note: 'Initial opening stock upon product creation',
-        reference: 'INIT',
-        isReversed: false,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
 
     const seenCats = new Set(categories.map((c) => c.normalizedName));
     const seenComps = new Set(companies.map((c) => c.normalizedName));
@@ -581,6 +562,8 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         const cleanUnit = sanitizeString(r.unit.toUpperCase(), FIELD_LIMITS.UNIT_MAX);
         const cleanBarcode = r.barcode ? sanitizeString(r.barcode, FIELD_LIMITS.BARCODE_MAX) : '';
 
+        const openingQty = Math.max(0, Number(r.openingStock) || 0);
+
         batch.set(doc(db, 'products', productId), {
           id: productId,
           userId: uid,
@@ -591,7 +574,7 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           company: cleanCompany,
           unit: cleanUnit,
           minStock: Math.max(0, Number(r.minStock) || 0),
-          currentStock: 0,
+          currentStock: openingQty,
           createdDate: today,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
@@ -604,11 +587,11 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           productId,
           date: today,
           unit: cleanUnit,
-          openingStock: 0,
+          openingStock: openingQty,
           stockIn: 0,
           stockOut: 0,
           adjustmentNet: 0,
-          closingStock: 0,
+          closingStock: openingQty,
           isClosed: false,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
@@ -1330,6 +1313,126 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   };
 
+  const setOpeningStocksBatch: InventoryContextValue['setOpeningStocksBatch'] = async (
+    date,
+    entries
+  ) => {
+    if (!uid) throw new Error('User must be signed in.');
+    if (entries.length === 0) return;
+
+    const closedReport = closingReports.find((r) => r.date === date && r.status === 'CLOSED');
+    if (closedReport) {
+      throw new Error(
+        `Day ${date} is closed. Use Action → Correct to adjust historical balances.`
+      );
+    }
+
+    try {
+      await runTransaction(db, async (tx) => {
+        const prepared = await Promise.all(
+          entries.map(async (entry) => {
+            const pRef = doc(db, 'products', entry.productId);
+            const dsId = makeDailyStockDocId(uid, date, entry.productId);
+            const dsRef = doc(db, 'dailyStock', dsId);
+            const futureRecords = [...(dailyIndex.get(entry.productId) || [])]
+              .filter((r) => r.date > date)
+              .sort((a, b) => a.date.localeCompare(b.date));
+
+            const [pSnap, dsSnap, ...futureSnaps] = await Promise.all([
+              tx.get(pRef),
+              tx.get(dsRef),
+              ...futureRecords.map((fr) => tx.get(doc(db, 'dailyStock', fr.id))),
+            ]);
+            return { entry, pRef, pSnap, dsRef, dsId, dsSnap, futureSnaps };
+          })
+        );
+
+        for (const row of prepared) {
+          if (!row.pSnap.exists()) continue;
+          const pData = row.pSnap.data() as Product;
+          const newOpening = Math.max(0, Number(row.entry.openingStock) || 0);
+          const currentSnap = computeProductSnapshotForDate(pData, date, dailyIndex);
+          const stockIn = row.dsSnap.exists() ? (row.dsSnap.data() as DailyStock).stockIn : currentSnap.stockIn;
+          const stockOut = row.dsSnap.exists() ? (row.dsSnap.data() as DailyStock).stockOut : currentSnap.stockOut;
+          const adjustmentNet = row.dsSnap.exists()
+            ? (row.dsSnap.data() as DailyStock).adjustmentNet
+            : currentSnap.adjustmentNet;
+          const newClosing = newOpening + stockIn - stockOut + adjustmentNet;
+          if (newClosing < 0) {
+            throw new Error(
+              `Opening stock ${newOpening} for "${pData.name}" causes negative closing after ${stockOut} Stock Out.`
+            );
+          }
+
+          if (row.dsSnap.exists()) {
+            tx.update(row.dsRef, {
+              openingStock: newOpening,
+              closingStock: newClosing,
+              updatedAt: serverTimestamp(),
+            });
+          } else {
+            tx.set(row.dsRef, {
+              id: row.dsId,
+              userId: uid,
+              productId: pData.id,
+              date,
+              unit: pData.unit,
+              openingStock: newOpening,
+              stockIn,
+              stockOut,
+              adjustmentNet,
+              closingStock: newClosing,
+              isClosed: false,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          }
+
+          let rollingClosing = newClosing;
+          for (const fSnap of row.futureSnaps) {
+            if (!fSnap.exists()) continue;
+            const fData = fSnap.data() as DailyStock;
+            const nextClosing = rollingClosing + fData.stockIn - fData.stockOut + fData.adjustmentNet;
+            if (nextClosing < 0) {
+              throw new Error(
+                `Opening change for "${pData.name}" causes negative balance on ${fData.date}.`
+              );
+            }
+            tx.update(fSnap.ref, {
+              openingStock: rollingClosing,
+              closingStock: nextClosing,
+              updatedAt: serverTimestamp(),
+            });
+            rollingClosing = nextClosing;
+          }
+
+          tx.update(row.pRef, {
+            currentStock: rollingClosing,
+            updatedAt: serverTimestamp(),
+          });
+        }
+
+        const logId = generateRandomId('log');
+        tx.set(doc(db, 'auditLogs', logId), {
+          id: logId,
+          userId: uid,
+          entityType: 'OPENING_STOCK',
+          entityId: generateRandomId('open'),
+          action: 'SET_OPENING_STOCK',
+          summary: sanitizeString(
+            `Updated Opening Stock for ${entries.length} products on ${date}`,
+            FIELD_LIMITS.SUMMARY_MAX
+          ),
+          date,
+          createdAt: serverTimestamp(),
+        });
+      });
+    } catch (error) {
+      if (error instanceof Error && !error.message.includes('permission')) throw error;
+      handleFirestoreError(error, OperationType.WRITE, `dailyStock/${date}`);
+    }
+  };
+
   return (
     <InventoryContext.Provider
       value={{
@@ -1353,6 +1456,7 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         submitStockBatch,
         submitPhysicalCount,
         finalizeDailyClosing,
+        setOpeningStocksBatch,
         applyHistoricalCorrection,
         addCategory,
         deleteCategory,

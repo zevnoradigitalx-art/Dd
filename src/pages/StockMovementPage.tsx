@@ -178,11 +178,11 @@ export const StockMovementPage: React.FC<StockMovementPageProps> = ({
   const titleLabel = mode === 'IN' ? 'Stock In' : 'Stock Out';
 
   return (
-    <div className="space-y-6 pb-24 lg:pb-8">
+    <div className="space-y-4 sm:space-y-6 pb-24 lg:pb-8">
       {/* Top Search & Barcode Bar */}
-      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
+      <section className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 space-y-3.5 sm:space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <h2 className="text-base font-semibold text-slate-900">
               {mode === 'IN' ? 'Record Stock Inward' : 'Record Stock Outward'}
             </h2>
@@ -199,7 +199,7 @@ export const StockMovementPage: React.FC<StockMovementPageProps> = ({
               value={date}
               max={today}
               onChange={(e) => setDate(e.target.value)}
-              className="px-3 py-1.5 rounded-lg border border-slate-300 font-mono-num text-xs"
+              className="px-3 py-1.5 rounded-lg border border-slate-300 font-mono-num text-xs min-w-0"
             />
           </label>
         </div>
@@ -342,7 +342,7 @@ export const StockMovementPage: React.FC<StockMovementPageProps> = ({
                 return (
                   <div
                     key={p.id}
-                    className={`p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                    className={`p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                       isZeroOut ? 'bg-slate-50/70 opacity-75' : 'hover:bg-slate-50/50'
                     }`}
                   >
@@ -355,7 +355,7 @@ export const StockMovementPage: React.FC<StockMovementPageProps> = ({
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="text-xs text-slate-500 mt-0.5 truncate">
                         {p.company} · {p.category}
                         {p.barcode ? ` · ${p.barcode}` : ''}
                       </p>
@@ -375,7 +375,7 @@ export const StockMovementPage: React.FC<StockMovementPageProps> = ({
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                    <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-3 shrink-0">
                       <QuantityStepper
                         value={qty}
                         unit={p.unit}
@@ -407,7 +407,7 @@ export const StockMovementPage: React.FC<StockMovementPageProps> = ({
         </section>
 
         {/* Review Cart */}
-        <section className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-4 lg:sticky lg:top-20">
+        <section className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 space-y-4 lg:sticky lg:top-20">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
               <ShoppingCart className="w-4 h-4 text-blue-600" />
@@ -526,7 +526,7 @@ export const StockMovementPage: React.FC<StockMovementPageProps> = ({
       </div>
 
       {/* Mobile Sticky Bottom Save CTA */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-sm border-t border-slate-200 px-4 py-2.5">
+      <div className="mobile-sticky-cta lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-sm border-t border-slate-200 px-4 py-2.5">
         <button
           type="button"
           disabled={submitting || cart.length === 0 || isClosedDay}

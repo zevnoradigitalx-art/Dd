@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -110,6 +112,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     testConnection();
+    void getRedirectResult(auth).catch((error) => {
+      const msg = error instanceof Error ? error.message : 'Google Sign-In redirect failed';
+      setAuthError(msg);
+    });
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       if (firebaseUser) {
@@ -133,6 +139,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (error) {
+      const code = (error as { code?: string })?.code || '';
+      if (
+        code === 'auth/operation-not-supported-in-this-environment' ||
+        code === 'auth/popup-blocked'
+      ) {
+        await signInWithRedirect(auth, googleProvider);
+        return;
+      }
       const msg = error instanceof Error ? error.message : 'Google Sign-In failed';
       if (!msg.includes('popup-closed-by-user')) {
         setAuthError(msg);

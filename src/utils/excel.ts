@@ -23,6 +23,7 @@ export interface ImportedProductRow {
   company: string;
   barcode: string;
   minStock: number;
+  openingStock: number;
   status: 'VALID' | 'DUPLICATE' | 'INVALID' | 'SKIPPED';
   errors: string[];
   duplicateMatch?: DuplicateMatch | null;
@@ -151,6 +152,10 @@ export async function parseProductExcelFile(
     const minStockNum = Number(minStockRaw);
     const minStock = Number.isFinite(minStockNum) && minStockNum >= 0 ? minStockNum : defaultMinStock;
 
+    const openingRaw = findColumnValue(raw, ['Opening Stock', 'Opening', 'Initial Stock', 'Stock']);
+    const openingNum = Number(openingRaw);
+    const openingStock = Number.isFinite(openingNum) && openingNum >= 0 ? openingNum : 0;
+
     const baseRow = {
       rowIndex: idx + 2,
       name,
@@ -159,6 +164,7 @@ export async function parseProductExcelFile(
       company,
       barcode,
       minStock,
+      openingStock,
       resolution: 'PENDING' as const,
     };
 
@@ -485,12 +491,12 @@ export async function exportTransactionListExcel(options: {
 export async function downloadProductImportTemplate() {
   const wb = new ExcelJS.Workbook();
   const sheet = wb.addWorksheet('Products Import');
-  const hdr = sheet.addRow(['Product Name', 'Category', 'Unit', 'Company Name', 'Barcode', 'Minimum Stock']);
+  const hdr = sheet.addRow(['Product Name', 'Category', 'Unit', 'Company Name', 'Barcode', 'Minimum Stock', 'Opening Stock']);
   styleTableHeaderRow(hdr);
-  const sample = sheet.addRow(['Sample Steel Bolt M8', 'Hardware', 'PCS', 'Apex Fasteners', '8901234567890', 25]);
-  styleDataRow(sample, false, [6]);
+  const sample = sheet.addRow(['Sample Steel Bolt M8', 'Hardware', 'PCS', 'Apex Fasteners', '8901234567890', 25, 100]);
+  styleDataRow(sample, false, [6, 7]);
   sheet.columns = [
-    { width: 30 }, { width: 20 }, { width: 12 }, { width: 22 }, { width: 18 }, { width: 15 },
+    { width: 30 }, { width: 20 }, { width: 12 }, { width: 22 }, { width: 18 }, { width: 15 }, { width: 15 },
   ];
   await downloadWorkbook(wb, 'StockMasterPro_Import_Template.xlsx');
 }

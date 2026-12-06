@@ -12,11 +12,12 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
+        useCredentials: true,
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: '/',
           name: 'Stock Master Pro',
-          short_name: 'StockMaster',
+          short_name: 'Stock Master',
           description: 'Professional inventory & daily stock management PWA with real-time sync, barcode scanning, and automated daily ledgers.',
           theme_color: '#0F172A',
           background_color: '#0F172A',
@@ -102,6 +103,29 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id: string) {
+            if (id.includes('node_modules')) {
+              if (id.includes('firebase')) return 'firebase';
+              if (id.includes('chart.js') || id.includes('react-chartjs-2')) return 'charts';
+              if (id.includes('exceljs') || id.includes('xlsx')) return 'excel';
+              if (id.includes('html5-qrcode')) return 'scanner';
+              if (
+                id.includes('motion') ||
+                id.includes('lucide-react') ||
+                id.includes('react-dom') ||
+                id.includes('/react/')
+              ) {
+                return 'react-vendor';
+              }
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

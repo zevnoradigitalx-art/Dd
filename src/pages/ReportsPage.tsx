@@ -327,18 +327,18 @@ export const ReportsPage: React.FC = () => {
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
-                className="px-2.5 py-2 rounded-lg border border-slate-300 font-mono-num"
+                className="w-full min-w-0 px-2.5 py-2 rounded-lg border border-slate-300 font-mono-num"
               />
               <input
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
-                className="px-2.5 py-2 rounded-lg border border-slate-300 font-mono-num"
+                className="w-full min-w-0 px-2.5 py-2 rounded-lg border border-slate-300 font-mono-num"
               />
               <select
                 value={productFilter}
                 onChange={(e) => setProductFilter(e.target.value)}
-                className="px-2.5 py-2 rounded-lg border border-slate-300 bg-white"
+                className="w-full min-w-0 px-2.5 py-2 rounded-lg border border-slate-300 bg-white"
               >
                 <option value="">All Products</option>
                 {products.map((p) => (
@@ -350,7 +350,7 @@ export const ReportsPage: React.FC = () => {
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="px-2.5 py-2 rounded-lg border border-slate-300 bg-white"
+                className="w-full min-w-0 px-2.5 py-2 rounded-lg border border-slate-300 bg-white"
               >
                 <option value="">All Categories</option>
                 {categories.map((c) => (
@@ -362,7 +362,7 @@ export const ReportsPage: React.FC = () => {
               <select
                 value={companyFilter}
                 onChange={(e) => setCompanyFilter(e.target.value)}
-                className="px-2.5 py-2 rounded-lg border border-slate-300 bg-white"
+                className="w-full min-w-0 px-2.5 py-2 rounded-lg border border-slate-300 bg-white"
               >
                 <option value="">All Companies</option>
                 {companies.map((c) => (
@@ -374,7 +374,7 @@ export const ReportsPage: React.FC = () => {
               <select
                 value={unitFilter}
                 onChange={(e) => setUnitFilter(e.target.value)}
-                className="px-2.5 py-2 rounded-lg border border-slate-300 bg-white"
+                className="w-full min-w-0 px-2.5 py-2 rounded-lg border border-slate-300 bg-white"
               >
                 <option value="">All Units</option>
                 {units.map((u) => (
@@ -386,7 +386,7 @@ export const ReportsPage: React.FC = () => {
               <select
                 value={txTypeFilter}
                 onChange={(e) => setTxTypeFilter(e.target.value)}
-                className="px-2.5 py-2 rounded-lg border border-slate-300 bg-white"
+                className="w-full min-w-0 col-span-2 sm:col-span-1 px-2.5 py-2 rounded-lg border border-slate-300 bg-white"
               >
                 <option value="">All Movement Types</option>
                 <option value="IN">Stock In</option>
@@ -399,50 +399,76 @@ export const ReportsPage: React.FC = () => {
       </section>
 
       {/* Unit-Isolated Grand Totals */}
-      <section className="bg-white border border-slate-200 rounded-xl p-5">
+      <section className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
         <h3 className="text-xs font-semibold text-slate-700 mb-3">
           {titleLabel} — Totals Grouped by Unit ({dateLabel})
         </h3>
         {unitTotals.length === 0 ? (
           <p className="text-xs text-slate-500">No unit data available for this selection.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 text-slate-500">
-                  <th className="py-2 pr-4">Unit</th>
-                  <th className="py-2 px-3 text-right">Products</th>
-                  <th className="py-2 px-3 text-right">Opening</th>
-                  <th className="py-2 px-3 text-right">Total Stock In</th>
-                  <th className="py-2 px-3 text-right">Total Stock Out</th>
-                  <th className="py-2 pl-3 text-right">Closing</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 font-mono-num">
-                {unitTotals.map((u) => (
-                  <tr key={u.unit}>
-                    <td className="py-2 pr-4 font-semibold text-slate-900">{u.unit}</td>
-                    <td className="py-2 px-3 text-right">{u.productCount}</td>
-                    <td className="py-2 px-3 text-right">{u.openingStock}</td>
-                    <td className="py-2 px-3 text-right text-emerald-700">{u.stockIn}</td>
-                    <td className="py-2 px-3 text-right text-red-700">{u.stockOut}</td>
-                    <td className="py-2 pl-3 text-right font-bold text-slate-900">{u.closingStock}</td>
+          <>
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500">
+                    <th className="py-2 pr-4">Unit</th>
+                    <th className="py-2 px-3 text-right">Products</th>
+                    <th className="py-2 px-3 text-right">Opening</th>
+                    <th className="py-2 px-3 text-right">Total Stock In</th>
+                    <th className="py-2 px-3 text-right">Total Stock Out</th>
+                    <th className="py-2 pl-3 text-right">Closing</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-mono-num">
+                  {unitTotals.map((u) => (
+                    <tr key={u.unit}>
+                      <td className="py-2 pr-4 font-semibold text-slate-900">{u.unit}</td>
+                      <td className="py-2 px-3 text-right">{u.productCount}</td>
+                      <td className="py-2 px-3 text-right">{u.openingStock}</td>
+                      <td className="py-2 px-3 text-right text-emerald-700">{u.stockIn}</td>
+                      <td className="py-2 px-3 text-right text-red-700">{u.stockOut}</td>
+                      <td className="py-2 pl-3 text-right font-bold text-slate-900">{u.closingStock}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="md:hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {unitTotals.map((u) => (
+                <div key={u.unit} className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-900">{u.unit} ({u.productCount} items)</span>
+                    <span className="font-mono-num font-bold text-slate-900">Close: {u.closingStock}</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-center font-mono-num text-[11px] bg-white rounded-md p-1.5 border border-slate-100">
+                    <div>
+                      <span className="block text-[10px] text-slate-400">Open</span>
+                      <span className="font-semibold">{u.openingStock}</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] text-slate-400">In</span>
+                      <span className="font-semibold text-emerald-700">+{u.stockIn}</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] text-slate-400">Out</span>
+                      <span className="font-semibold text-red-700">−{u.stockOut}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
       </section>
 
       {/* Product-wise Report Table */}
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-200 bg-slate-50">
+        <div className="px-4 sm:px-5 py-3 border-b border-slate-200 bg-slate-50">
           <h3 className="text-xs font-semibold text-slate-800">
             Product-Wise Movement &amp; Closing ({summaries.length} products)
           </h3>
         </div>
-        <div className="overflow-x-auto">
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-slate-200 text-slate-600 bg-white">
@@ -475,6 +501,43 @@ export const ReportsPage: React.FC = () => {
               ))}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Compact Report Cards */}
+        <div className="md:hidden divide-y divide-slate-100">
+          {summaries.map((s) => (
+            <div key={s.product.id} className="p-3.5 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900 truncate">{s.product.name}</p>
+                  <p className="text-[11px] text-slate-500 truncate">
+                    {s.product.company} · {s.product.category} · {s.product.unit}
+                  </p>
+                </div>
+                <span className="font-mono-num text-xs font-bold text-slate-900 whitespace-nowrap">
+                  Close: {s.closingStock}
+                </span>
+              </div>
+              <div className="grid grid-cols-4 gap-2 bg-slate-50 rounded-lg p-2 text-center font-mono-num text-[11px]">
+                <div>
+                  <div className="text-slate-400">Open</div>
+                  <div className="font-semibold text-slate-800">{s.openingStock}</div>
+                </div>
+                <div>
+                  <div className="text-slate-400">In</div>
+                  <div className="font-semibold text-emerald-700">+{s.stockIn}</div>
+                </div>
+                <div>
+                  <div className="text-slate-400">Out</div>
+                  <div className="font-semibold text-red-700">−{s.stockOut}</div>
+                </div>
+                <div>
+                  <div className="text-slate-400">Adj</div>
+                  <div className="font-semibold text-slate-700">{s.adjustmentNet}</div>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 

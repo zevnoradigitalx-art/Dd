@@ -19,6 +19,7 @@ try {
     app,
     {
       localCache: persistentLocalCache({
+        cacheSizeBytes: 50 * 1024 * 1024, // 50 MB local offline database cache
         tabManager: persistentMultipleTabManager(),
       }),
     },

@@ -440,7 +440,7 @@ export const StockOverviewPage: React.FC<StockOverviewPageProps> = ({ onNavigate
                                 className="w-full px-3.5 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2"
                               >
                                 <SlidersHorizontal className="w-3.5 h-3.5" />
-                                Physical Adjustment
+                                Fix / Adjust Stock
                               </button>
                               <button
                                 type="button"
@@ -589,11 +589,11 @@ export const StockOverviewPage: React.FC<StockOverviewPageProps> = ({ onNavigate
 
       {/* Unit-Grouped Grand Totals */}
       {unitTotals.length > 0 && (
-        <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+        <section className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
           <h3 className="text-xs font-semibold text-slate-700 mb-3">
             Register Totals Grouped by Unit (Units Never Mixed)
           </h3>
-          <div className="overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-500">
@@ -618,6 +618,30 @@ export const StockOverviewPage: React.FC<StockOverviewPageProps> = ({ onNavigate
                 ))}
               </tbody>
             </table>
+          </div>
+          <div className="md:hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {unitTotals.map((u) => (
+              <div key={u.unit} className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-slate-900">{u.unit} ({u.productCount} items)</span>
+                  <span className="font-mono-num font-bold text-slate-900">Close: {u.closingStock}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-center font-mono-num text-[11px] bg-white rounded-md p-1.5 border border-slate-100">
+                  <div>
+                    <span className="block text-[10px] text-slate-400">Open</span>
+                    <span className="font-semibold">{u.openingStock}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-slate-400">In</span>
+                    <span className="font-semibold text-emerald-700">+{u.stockIn}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] text-slate-400">Out</span>
+                    <span className="font-semibold text-red-700">−{u.stockOut}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </section>
       )}
@@ -690,7 +714,7 @@ export const StockOverviewPage: React.FC<StockOverviewPageProps> = ({ onNavigate
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
           <div className="w-full max-w-md rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-slate-900">Physical Stock Adjustment</h3>
+              <h3 className="text-base font-semibold text-slate-900">Fix / Adjust Stock Balance</h3>
               <button type="button" onClick={() => setAdjustSnap(null)}>
                 <X className="w-5 h-5 text-slate-400" />
               </button>

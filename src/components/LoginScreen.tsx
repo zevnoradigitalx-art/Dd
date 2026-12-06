@@ -9,6 +9,7 @@ import {
   ScanBarcode,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { AndroidAPKDownloadButton } from './AndroidAPKDownloadButton';
 import { PWAInstallButton } from './PWAInstallButton';
 
 export const LoginScreen: React.FC = () => {
@@ -17,19 +18,27 @@ export const LoginScreen: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       {/* Top Bar */}
-      <header className="w-full border-b border-slate-200 bg-white px-6 py-4 flex items-center justify-between gap-8">
-        <span className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
-          Stock Master Pro
-        </span>
-        <div className="flex items-center gap-3 shrink-0">
+      <header className="w-full border-b border-slate-200 bg-white px-3 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+        <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
+          <img
+            src="/icon.svg"
+            alt="Stock Master Pro"
+            className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg shrink-0"
+          />
+          <span className="text-base sm:text-lg font-bold tracking-tight text-slate-900">
+            Stock Master Pro
+          </span>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <AndroidAPKDownloadButton variant="header" />
           <PWAInstallButton variant="header" />
         </div>
       </header>
 
       {/* Main Split Viewport */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-12 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-12 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-center">
         {/* Left Value Proposition */}
-        <div className="lg:col-span-7 space-y-6">
+        <div className="lg:col-span-7 space-y-4 sm:space-y-6">
           <div className="text-xs font-medium text-blue-600 flex items-center gap-2">
             <span>Inventory &amp; Daily Stock Ledger</span>
             <span aria-hidden="true">·</span>
@@ -37,7 +46,7 @@ export const LoginScreen: React.FC = () => {
           </div>
 
           <h1
-            className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 leading-[1.12]"
+            className="text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-slate-900 leading-[1.15]"
             style={{ textWrap: 'balance' }}
           >
             Automated daily opening, stock movement, and closing control.
@@ -92,7 +101,7 @@ export const LoginScreen: React.FC = () => {
 
         {/* Right Sign-In Card */}
         <div className="lg:col-span-5">
-          <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm space-y-6">
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-8 shadow-sm space-y-5 sm:space-y-6">
             <div className="space-y-2">
               <div className="w-11 h-11 rounded-xl bg-slate-900 text-white flex items-center justify-center">
                 <Lock className="w-5 h-5" />

@@ -1,7 +1,49 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="112" fill="#0F172A" />
-  <rect x="64" y="64" width="384" height="384" rx="80" fill="#1E293B" stroke="#334155" stroke-width="6" />
-  <path d="M256 116L376 184V328L256 396L136 328V184L256 116Z" stroke="#3B82F6" stroke-width="20" stroke-linejoin="round" fill="#0F172A" />
-  <path d="M256 116V256M256 256L376 184M256 256L136 184M256 256V396" stroke="#60A5FA" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" />
-  <circle cx="256" cy="256" r="22" fill="#FFFFFF" />
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="136" y1="108" x2="376" y2="404" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)" />
+  <rect x="44" y="44" width="424" height="424" rx="88" fill="#0F172A" stroke="#334155" stroke-width="5" />
+  <!-- Outer Isometric Inventory Cube -->
+  <path
+    d="M256 108L382 180V332L256 404L130 332V180L256 108Z"
+    fill="#1E293B"
+    stroke="url(#accentGrad)"
+    stroke-width="20"
+    stroke-linejoin="round"
+  />
+  <!-- Inner Precision Ledger Ribs -->
+  <path
+    d="M130 180L256 252L382 180"
+    stroke="#60A5FA"
+    stroke-width="18"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M256 252V404"
+    stroke="#60A5FA"
+    stroke-width="18"
+    stroke-linecap="round"
+  />
+  <!-- Top Lid Accent -->
+  <path
+    d="M196 144L318 214"
+    stroke="#93C5FD"
+    stroke-width="12"
+    stroke-linecap="round"
+    opacity="0.7"
+  />
+  <!-- Center Lock Core -->
+  <circle cx="256" cy="252" r="22" fill="#FFFFFF" />
+  <circle cx="256" cy="252" r="9" fill="#2563EB" />
+  <!-- Active Verified Stock Dot -->
+  <circle cx="372" cy="140" r="24" fill="#10B981" stroke="#0F172A" stroke-width="8" />
 </svg>

@@ -48,14 +48,14 @@ export const QuantityStepper: React.FC<QuantityStepperProps> = ({
   };
 
   return (
-    <div className="inline-flex items-center gap-2">
+    <div className="inline-flex items-center gap-1.5 sm:gap-2 min-w-0">
       <div className="inline-flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden">
         <button
           type="button"
           onClick={handleDecrement}
           disabled={disabled || value <= min}
           aria-label="Decrease quantity"
-          className="min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] flex items-center justify-center text-slate-700 hover:bg-slate-100 active:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors border-r border-slate-200"
+          className="min-h-[44px] min-w-[42px] sm:min-h-[38px] sm:min-w-[38px] flex items-center justify-center text-slate-700 hover:bg-slate-100 active:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors border-r border-slate-200"
         >
           <Minus className="w-4 h-4" />
         </button>
@@ -71,7 +71,7 @@ export const QuantityStepper: React.FC<QuantityStepperProps> = ({
           onChange={handleInputChange}
           onFocus={(e) => e.target.select()}
           aria-label="Quantity"
-          className="w-16 sm:w-14 text-center font-mono-num text-sm font-semibold text-slate-900 bg-transparent focus:outline-none py-1.5 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          className="w-12 sm:w-14 text-center font-mono-num text-sm font-semibold text-slate-900 bg-transparent focus:outline-none py-1.5 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
         />
 
         <button
@@ -79,12 +79,12 @@ export const QuantityStepper: React.FC<QuantityStepperProps> = ({
           onClick={handleIncrement}
           disabled={disabled || (max !== undefined && value >= max)}
           aria-label="Increase quantity"
-          className="min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] flex items-center justify-center text-slate-700 hover:bg-slate-100 active:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors border-l border-slate-200"
+          className="min-h-[44px] min-w-[42px] sm:min-h-[38px] sm:min-w-[38px] flex items-center justify-center text-slate-700 hover:bg-slate-100 active:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors border-l border-slate-200"
         >
           <Plus className="w-4 h-4" />
         </button>
       </div>
-      <span className="text-xs font-medium text-slate-500 whitespace-nowrap">{unit}</span>
+      <span className="text-[11px] sm:text-xs font-medium text-slate-500 whitespace-nowrap">{unit}</span>
     </div>
   );
 };

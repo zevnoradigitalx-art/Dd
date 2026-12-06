@@ -235,30 +235,30 @@ export const DailyClosingPage: React.FC = () => {
       </section>
 
       {/* Summary Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
           <div className="text-xs font-medium text-slate-500">Closing Date</div>
-          <div className="mt-1.5 text-lg font-bold font-mono-num text-slate-900">
+          <div className="mt-1 sm:mt-1.5 text-sm sm:text-lg font-bold font-mono-num text-slate-900">
             {formatDisplayDate(selectedDate, dateFormat)}
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-[11px] sm:text-xs text-slate-500 mt-1">
             Next opening: {formatDisplayDate(addDays(selectedDate, 1), dateFormat)}
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
           <div className="text-xs font-medium text-slate-500">Total Products &amp; Entries</div>
-          <div className="mt-1.5 text-2xl font-bold font-mono-num text-slate-900">
+          <div className="mt-1 sm:mt-1.5 text-xl sm:text-2xl font-bold font-mono-num text-slate-900">
             {activeProducts.length}
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-[11px] sm:text-xs text-slate-500 mt-1">
             {dayTransactions.length} stock movements on this day
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
           <div className="text-xs font-medium text-slate-500">Total Stock In / Out</div>
-          <div className="mt-1.5 text-xs font-mono-num space-y-1">
+          <div className="mt-1 sm:mt-1.5 text-xs font-mono-num space-y-1">
             {unitTotals.length === 0 ? (
               <span className="text-slate-500">No units</span>
             ) : (
@@ -275,14 +275,22 @@ export const DailyClosingPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500">Physical Count Status</div>
-          <div className="mt-1.5 text-2xl font-bold font-mono-num text-slate-900">
-            {dayCounts.length} checked
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
+          <div className="text-xs font-medium text-slate-500">Opening → Closing by Unit</div>
+          <div className="mt-1 sm:mt-1.5 text-xs font-mono-num space-y-1">
+            {unitTotals.length === 0 ? (
+              <span className="text-slate-500">No units</span>
+            ) : (
+              unitTotals.map((u) => (
+                <div key={u.unit} className="flex justify-between">
+                  <span className="font-semibold text-slate-700">{u.unit}:</span>
+                  <span>
+                    {u.openingStock} → <strong className="text-slate-900">{u.closingStock}</strong>
+                  </span>
+                </div>
+              ))
+            )}
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            {dayDifferences.length} discrepancies recorded
-          </p>
         </div>
       </section>
 
@@ -300,7 +308,7 @@ export const DailyClosingPage: React.FC = () => {
           )}
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-slate-200 text-slate-600 bg-white">
@@ -361,6 +369,59 @@ export const DailyClosingPage: React.FC = () => {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Compact Closing Cards */}
+        <div className="md:hidden divide-y divide-slate-100">
+          {snapshots.length === 0 ? (
+            <div className="p-6 text-center text-xs text-slate-500">
+              No active products found for {formatDisplayDate(selectedDate, dateFormat)}.
+            </div>
+          ) : (
+            snapshots.map((s) => (
+              <div key={s.product.id} className="p-3.5 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-900 truncate">{s.product.name}</p>
+                    <p className="text-[11px] text-slate-500 truncate">
+                      {s.product.company} · {s.product.unit}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCorrectionTarget(s);
+                      setCorrectionQty(s.closingStock);
+                      setCorrectionReason('');
+                      setErrorMsg(null);
+                    }}
+                    className="no-print inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    Correct
+                  </button>
+                </div>
+                <div className="grid grid-cols-4 gap-2 bg-slate-50 rounded-lg p-2 text-center font-mono-num text-[11px]">
+                  <div>
+                    <div className="text-slate-400">Open</div>
+                    <div className="font-semibold text-slate-800">{s.openingStock}</div>
+                  </div>
+                  <div>
+                    <div className="text-slate-400">In</div>
+                    <div className="font-semibold text-emerald-700">+{s.stockIn}</div>
+                  </div>
+                  <div>
+                    <div className="text-slate-400">Out</div>
+                    <div className="font-semibold text-red-700">−{s.stockOut}</div>
+                  </div>
+                  <div>
+                    <div className="text-slate-400">Close</div>
+                    <div className="font-bold text-slate-900">{s.closingStock}</div>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </section>
 
@@ -427,12 +488,12 @@ export const DailyClosingPage: React.FC = () => {
                   Products Locked: <strong className="font-mono-num">{activeProducts.length}</strong>
                 </p>
                 <p>
-                  Physical Counts Checked:{' '}
-                  <strong className="font-mono-num">{dayCounts.length}</strong> ({dayDifferences.length} differences)
+                  Movements Recorded:{' '}
+                  <strong className="font-mono-num">{dayTransactions.length}</strong> entries
                 </p>
                 <p className="text-slate-600 pt-1">
-                  All closing balances will lock for {formatDisplayDate(selectedDate, dateFormat)} and carry forward automatically into{' '}
-                  {formatDisplayDate(addDays(selectedDate, 1), dateFormat)} opening.
+                  Closing (Opening + In − Out) will lock for {formatDisplayDate(selectedDate, dateFormat)} and carry forward automatically into{' '}
+                  {formatDisplayDate(addDays(selectedDate, 1), dateFormat)} Opening.
                 </p>
               </div>
 

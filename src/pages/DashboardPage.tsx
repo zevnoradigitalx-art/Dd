@@ -525,61 +525,61 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Summary KPI Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Total Products</span>
             <Package className="w-4 h-4 text-slate-400" />
           </div>
-          <div className="mt-2 text-2xl font-bold font-mono-num text-slate-900">
+          <div className="mt-1.5 sm:mt-2 text-xl sm:text-2xl font-bold font-mono-num text-slate-900">
             {products.length.toLocaleString()}
           </div>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-[11px] sm:text-xs text-slate-500">
             Active SKUs across {unitTotals.length || 0} units
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Stock In (Period)</span>
             <ArrowDownToLine className="w-4 h-4 text-blue-600" />
           </div>
-          <div className="mt-2 text-lg font-bold font-mono-num text-slate-900 break-words">
+          <div className="mt-1.5 sm:mt-2 text-base sm:text-lg font-bold font-mono-num text-slate-900 break-words">
             {formatUnitSummary((u) => u.stockIn)}
           </div>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-[11px] sm:text-xs text-slate-500">
             {periodTransactions.filter((t) => t.type === 'IN').length} inward entries
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Stock Out (Period)</span>
             <ArrowUpFromLine className="w-4 h-4 text-slate-700" />
           </div>
-          <div className="mt-2 text-lg font-bold font-mono-num text-slate-900 break-words">
+          <div className="mt-1.5 sm:mt-2 text-base sm:text-lg font-bold font-mono-num text-slate-900 break-words">
             {formatUnitSummary((u) => u.stockOut)}
           </div>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-[11px] sm:text-xs text-slate-500">
             {periodTransactions.filter((t) => t.type === 'OUT').length} outward entries
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Net Period Difference</span>
+            <span>Net Period Diff</span>
             <TrendingUp className="w-4 h-4 text-emerald-600" />
           </div>
-          <div className="mt-2 text-lg font-bold font-mono-num text-slate-900 break-words">
+          <div className="mt-1.5 sm:mt-2 text-base sm:text-lg font-bold font-mono-num text-slate-900 break-words">
             {formatUnitSummary((u) => u.stockIn - u.stockOut, true)}
           </div>
-          <p className="mt-1 text-xs text-slate-500">Stock In minus Stock Out by unit</p>
+          <p className="mt-1 text-[11px] sm:text-xs text-slate-500">Stock In minus Out by unit</p>
         </div>
       </section>
 
       {/* Available Stock by Unit + Low / Out of Stock */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-5">
+      <section className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
+        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-semibold text-slate-900">
               Available Closing Stock by Unit
@@ -591,14 +591,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               Add products to see unit-separated inventory balances.
             </p>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
               {unitTotals.map((u) => (
                 <div
                   key={u.unit}
-                  className="rounded-lg bg-slate-50 border border-slate-200/80 px-3.5 py-3"
+                  className="rounded-lg bg-slate-50 border border-slate-200/80 px-3 py-2.5 sm:px-3.5 sm:py-3"
                 >
                   <div className="text-xs font-semibold text-slate-500">{u.unit}</div>
-                  <div className="mt-1 text-xl font-bold font-mono-num text-slate-900">
+                  <div className="mt-1 text-lg sm:text-xl font-bold font-mono-num text-slate-900">
                     {u.closingStock.toLocaleString()}
                   </div>
                   <div className="text-[11px] text-slate-500 mt-0.5">
@@ -610,11 +610,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           )}
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between space-y-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5 flex flex-col justify-between space-y-3 sm:space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <div className="text-xs font-medium text-amber-700">Low Stock Products</div>
-              <div className="text-2xl font-bold font-mono-num text-amber-600 mt-1">
+              <div className="text-xl sm:text-2xl font-bold font-mono-num text-amber-600 mt-1">
                 {lowStockProducts.length}
               </div>
             </div>
@@ -629,7 +629,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           <div className="border-t border-slate-100 pt-3 flex items-center justify-between">
             <div>
               <div className="text-xs font-medium text-red-700">Out of Stock Products</div>
-              <div className="text-2xl font-bold font-mono-num text-red-600 mt-1">
+              <div className="text-xl sm:text-2xl font-bold font-mono-num text-red-600 mt-1">
                 {outOfStockProducts.length}
               </div>
             </div>
